@@ -1,0 +1,8 @@
+/node_modules
+/logs
+# env files (can opt-in for committing if needed)
+.env*
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
