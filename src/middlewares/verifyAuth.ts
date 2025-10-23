@@ -1,15 +1,20 @@
-import { verifyJWTToken } from '../services/apiService';
-import { Request, Response, NextFunction } from 'express';
 
-export const verify = async (req: Request, res: Response, next: NextFunction) => {
+import { Request, Response, NextFunction } from 'express';
+import { verifyJWT } from '../services/jwtService';
+
+export const verify = (req: Request, res: Response, next: NextFunction) => {
     try {
         const endpoint = `${req.method} ${req.originalUrl}`;
 
-        let JWTresult = await verifyJWTToken(req.header('Authorization') || '', req.header('host') || '');
-        if (JWTresult === 'Not Authorized') {
+        const authHeader = req.header('Authorization') || '';
+        const result = verifyJWT(authHeader);
+        if (!result.valid) {
             console.log(`JWT verification failed for endpoint: ${endpoint}`);
-            return res.status(401).send({ status: "failure", message: "Invalid User" });
+            return res.status(401).send({ status: 'failure', message: 'Invalid User' });
         }
+
+        // attach payload to request for downstream handlers
+        (req as any).user = result.payload;
         next();
 
     } catch (error: any) {
