@@ -7,7 +7,7 @@ export const getAllUsers = async () => {
     return users
 };
 
-export const createUser = async (userData: { name: string; email: string }) => {
+export const create = async (userData: { name: string; email: string }) => {
     const user = new UserModel(userData);
     return await user.save();
 };
@@ -17,12 +17,12 @@ export const getUserById = async (id: string) => {
     return user;
 };
 
-export const updateUser = async (id: string, updateData: Partial<{ name: string; email: string }>) => {
+export const update = async (id: string, updateData: Partial<{ name: string; email: string }>) => {
     const user = await UserModel.findByIdAndUpdate(id, updateData, { new: true });
     return user;
 };
 
-export const deleteUser = async (id: string) => {
+export const delete_user = async (id: string) => {
     const result = await UserModel.findByIdAndDelete(id);
     return result;
 };

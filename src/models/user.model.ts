@@ -3,15 +3,21 @@ import mongoose, { Schema, Document } from 'mongoose';
 export interface IUser extends Document {
     name: string;
     email: string;
-    createdAt: Date;
+    user_avatar: [];
 }
 
 const UserSchema = new Schema<IUser>({
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true },
-    createdAt: { type: Date, default: Date.now }
+    user_avatar: [{
+        key: String,
+        value: String,
+        avatar_code: Number
+    }],
 },
     {
+        timestamps: { createdAt: 'created_date', updatedAt: 'modified_date' },
+        versionKey: false,
         collection: 'users'
     });
 

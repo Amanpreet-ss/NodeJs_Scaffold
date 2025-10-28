@@ -1,22 +1,23 @@
 import { Request, Response } from 'express';
-import { getAllUsers, createUser, updateUser, deleteUser, getUserById } from '../services/user.service';
+import { getAllUsers, create, update, delete_user, getUserById } from '../services/user.service';
+import { STATUS_CODE } from '../enum/enum';
 
 export const fetchUsers = async (req: Request, res: Response) => {
     try {
         const users = await getAllUsers();
-        res.status(200).json(users);
+        res.status(STATUS_CODE.SUCCESS).json(users);
     } catch (error) {
-        res.status(500).json({ message: 'Error fetching users' });
+        res.status(STATUS_CODE.INTERNAL_SERVER_ERROR).json({ message: 'Error fetching users' });
     }
 };
 
-export const createUserController = async (req: Request, res: Response) => {
+export const createUser = async (req: Request, res: Response) => {
     try {
         const { name, email } = req.body;
-        const user = await createUser({ name, email });
-        res.status(201).json(user);
+        const user = await create({ name, email });
+        res.status(STATUS_CODE.SUCCESS).json(user);
     } catch (error) {
-        res.status(500).json({ message: 'Error creating user' });
+        res.status(STATUS_CODE.INTERNAL_SERVER_ERROR).json({ message: 'Error creating user' });
     }
 };
 
@@ -25,31 +26,31 @@ export const fetchUserById = async (req: Request, res: Response) => {
         const { id } = req.params;
         const user = await getUserById(id);
         if (!user) return res.status(404).json({ message: 'User not found' });
-        res.status(200).json(user);
+        res.status(STATUS_CODE.SUCCESS).json(user);
     } catch (error) {
-        res.status(500).json({ message: 'Error fetching user' });
+        res.status(STATUS_CODE.INTERNAL_SERVER_ERROR).json({ message: 'Error fetching user' });
     }
 };
 
-export const updateUserController = async (req: Request, res: Response) => {
+export const updateUser = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
         const updateData = req.body;
-        const user = await updateUser(id, updateData);
+        const user = await update(id, updateData);
         if (!user) return res.status(404).json({ message: 'User not found' });
-        res.status(200).json(user);
+        res.status(STATUS_CODE.SUCCESS).json(user);
     } catch (error) {
-        res.status(500).json({ message: 'Error updating user' });
+        res.status(STATUS_CODE.INTERNAL_SERVER_ERROR).json({ message: 'Error updating user' });
     }
 };
 
-export const deleteUserController = async (req: Request, res: Response) => {
+export const deleteUser = async (req: Request, res: Response) => {
     try {
         const { id } = req.params;
-        const user = await deleteUser(id);
+        const user = await delete_user(id);
         if (!user) return res.status(404).json({ message: 'User not found' });
-        res.status(200).json({ message: 'User deleted' });
+        res.status(STATUS_CODE.SUCCESS).json({ message: 'User deleted' });
     } catch (error) {
-        res.status(500).json({ message: 'Error deleting user' });
+        res.status(STATUS_CODE.INTERNAL_SERVER_ERROR).json({ message: 'Error deleting user' });
     }
 };
