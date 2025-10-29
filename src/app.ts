@@ -19,6 +19,8 @@ app.use(requestLogger);
 
 // Routes
 app.use('/user', verify, userRoutes);
+//for adding mutiple route you can add like this
+// app.use('/product', verify, productRoutes);
 
 // Error handling
 app.use(errorHandler);
