@@ -208,6 +208,7 @@ src/
 └── server.ts         # Server startup
 ```
 
+
 ## Scripts
 
 - `npm run dev` - Start development server with hot-reload
@@ -216,6 +217,36 @@ src/
 - `npm test` - Run tests
 - `npm run lint` - Lint code
 - `npm run format` - Format code with Prettier
+- `npm run copy` - Copy the project to a new directory, excluding files/folders listed in `.gitignore` (e.g., `node_modules`, `logs`, `dist`, etc.)
+
+### Copy Project Script
+
+To copy the entire project (excluding files/folders in `.gitignore`) to a new directory, use:
+
+```bash
+npm run copy
+```
+
+You will be prompted to enter the target directory path. Example:
+
+```bash
+npm run copy
+
+Enter target directory path: D:\my-new-project
+
+Copying project from: D:\work\scaffold\NodeJs_Scaffold
+To: D:\my-new-project
+
+Skipping ignored directory: node_modules
+Skipping ignored directory: logs
+Copied: package.json
+Copied: tsconfig.json
+... (other files)
+
+Project copied successfully!
+```
+
+This script uses `.gitignore` to exclude files and folders such as `node_modules`, `logs`, `dist`, `.env`, etc. The copied project will be ready for use in the new location.
 
 ## Environment Variables
 
