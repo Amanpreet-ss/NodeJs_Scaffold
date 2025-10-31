@@ -1,106 +1,106 @@
 import fs from 'fs-extra';
 import path from 'path';
 import { createInterface } from 'readline';
+import { exec } from 'child_process';
+import fg from 'fast-glob';
 
 const rl = createInterface({
     input: process.stdin,
-    output: process.stdout
+    output: process.stdout,
 });
 
-async function getIgnorePatterns(sourceDir: string): Promise<string[]> {
-    const gitignorePath = path.join(sourceDir, '.gitignore');
+const DEFAULT_REPO = 'https://github.com/Amanpreet-ss/NodeJs_Scaffold.git';
+
+function runCommand(cmd: string, cwd?: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const p = exec(cmd, { cwd }, (err, stdout, stderr) => {
+            if (err) return reject(err);
+            if (stdout) process.stdout.write(stdout);
+            if (stderr) process.stderr.write(stderr);
+            resolve();
+        });
+        p.stdout?.pipe(process.stdout);
+        p.stderr?.pipe(process.stderr);
+    });
+}
+
+async function getIgnorePatterns(repoDir: string): Promise<string[]> {
+    const gitignorePath = path.join(repoDir, '.gitignore');
     try {
         const content = await fs.readFile(gitignorePath, 'utf8');
         return content
             .split('\n')
-            .map(line => line.trim())
-            .filter(line => line && !line.startsWith('#'))
-            .map(pattern => pattern.replace(/^\//, '')); // Remove leading slash
+            .map((line) => line.trim())
+            .filter((line) => line && !line.startsWith('#'))
+            .map((pattern) => pattern.replace(/^\//, ''));
     } catch (error) {
-        console.warn('No .gitignore file found, proceeding without exclusions');
+        console.warn('No .gitignore file found in cloned repo, proceeding without exclusions');
         return [];
     }
 }
 
-async function shouldCopyFile(file: string, ignorePatterns: string[]): Promise<boolean> {
-    const normalizedFile = file.replace(/\\/g, '/');
-    return !ignorePatterns.some(pattern => {
-        // Convert glob pattern to regex
-        const regexPattern = pattern
-            .replace(/\./g, '\\.')
-            .replace(/\*/g, '.*')
-            .replace(/\?/g, '.');
-        const regex = new RegExp(`^${regexPattern}|/${regexPattern}`);
-        return regex.test(normalizedFile);
-    });
-}
-
-async function copyProject(sourceDir: string, targetDir: string) {
-    try {
-        // Get ignore patterns
-        const ignorePatterns = await getIgnorePatterns(sourceDir);
-        console.log('Ignore patterns:', ignorePatterns);
-
-        // Ensure target directory exists
-        await fs.ensureDir(targetDir);
-
-        // Copy function that respects ignore patterns
-        const copyRecursive = async (src: string, dest: string) => {
-            const stats = await fs.stat(src);
-            const relativePath = path.relative(sourceDir, src);
-
-            if (stats.isDirectory()) {
-                // Check if directory should be copied
-                if (!await shouldCopyFile(relativePath, ignorePatterns)) {
-                    console.log(`Skipping ignored directory: ${relativePath}`);
-                    return;
-                }
-
-                // Create directory
-                await fs.ensureDir(dest);
-
-                // Read directory contents
-                const files = await fs.readdir(src);
-
-                // Recursively copy contents
-                for (const file of files) {
-                    await copyRecursive(
-                        path.join(src, file),
-                        path.join(dest, file)
-                    );
-                }
-            } else {
-                // Check if file should be copied
-                if (!await shouldCopyFile(relativePath, ignorePatterns)) {
-                    console.log(`Skipping ignored file: ${relativePath}`);
-                    return;
-                }
-
-                // Copy file
-                await fs.copy(src, dest);
-                console.log(`Copied: ${relativePath}`);
+async function removeIgnoredFiles(targetDir: string, patterns: string[]) {
+    if (!patterns.length) return;
+    for (const pattern of patterns) {
+        try {
+            const matches = await fg(pattern, { cwd: targetDir, dot: true, onlyFiles: false, absolute: true });
+            for (const match of matches) {
+                await fs.remove(match);
+                const rel = path.relative(targetDir, match);
+                console.log(`Removed ignored: ${rel}`);
             }
-        };
-
-        // Start copying from source to target
-        await copyRecursive(sourceDir, targetDir);
-        console.log('\nProject copied successfully!');
-        console.log(`Source: ${sourceDir}`);
-        console.log(`Target: ${targetDir}`);
-
-    } catch (error) {
-        console.error('Error copying project:', error);
+        } catch (err) {
+            console.warn(`Failed to process pattern '${pattern}':`, (err as any).message || err);
+        }
     }
 }
 
-// Get target directory from user input
-rl.question('Enter target directory path: ', async (targetDir) => {
-    const sourceDir = path.resolve(__dirname, '..');
-    targetDir = path.resolve(targetDir);
+async function cloneAndPrepareRepo(repoUrl: string, targetDir: string) {
+    try {
+        // Ensure parent target dir exists, but don't try to create the drive root (e.g. "D:\")
+        const parentDir = path.dirname(targetDir);
+        const root = path.parse(targetDir).root;
+        if (parentDir && parentDir !== root) {
+            await fs.ensureDir(parentDir);
+        }
 
-    console.log(`\nCopying project from: ${sourceDir}`);
-    console.log(`To: ${targetDir}\n`);
+        if (await fs.pathExists(targetDir)) {
+            const files = await fs.readdir(targetDir);
+            if (files.length > 0) {
+                throw new Error(`Target directory '${targetDir}' already exists and is not empty.`);
+            }
+        }
 
-    await copyProject(sourceDir, targetDir);
-    rl.close();
+        console.log(`Cloning ${repoUrl} into ${targetDir} ...`);
+        await runCommand(`git clone --depth 1 ${repoUrl} "${targetDir}"`);
+
+        const gitFolder = path.join(targetDir, '.git');
+        if (await fs.pathExists(gitFolder)) {
+            await fs.remove(gitFolder);
+            console.log('Removed .git folder from cloned repo');
+        }
+
+        const ignorePatterns = await getIgnorePatterns(targetDir);
+        console.log('Ignore patterns found:', ignorePatterns);
+        await removeIgnoredFiles(targetDir, ignorePatterns);
+
+        console.log('\nRepository cloned and cleaned successfully!');
+        console.log(`Target: ${targetDir}`);
+    } catch (error: any) {
+        console.error('Error cloning/preparing repo:', error.message || error);
+        throw error;
+    }
+}
+
+rl.question('Enter target directory path: ', async (targetDirInput) => {
+    try {
+        const targetDir = path.resolve(targetDirInput || '.');
+        console.log(`\nCloning project into: ${targetDir}\n`);
+
+        await cloneAndPrepareRepo(DEFAULT_REPO, targetDir);
+    } catch (err) {
+        console.error(err);
+    } finally {
+        rl.close();
+    }
 });
