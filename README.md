@@ -220,33 +220,45 @@ src/
 - `npm run copy` - Copy the project to a new directory, excluding files/folders listed in `.gitignore` (e.g., `node_modules`, `logs`, `dist`, etc.)
 
 ### Copy Project Script
+### Copy Project Script
 
-To copy the entire project (excluding files/folders in `.gitignore`) to a new directory, use:
+The `npm run copy` script now clones the scaffold directly from the GitHub repository and places a cleaned copy into a target directory you specify. It performs the following steps:
 
-```bash
+- Clones the repository at: `https://github.com/Amanpreet-ss/NodeJs_Scaffold.git` (shallow clone)
+- Removes the `.git` folder so the result is a standalone copy (not a git repository)
+- Reads the cloned repository's `.gitignore` and removes any files/folders that match those patterns (for example `node_modules`, `logs`, `dist`, etc.)
+
+To run the script:
+
+```powershell
 npm run copy
 ```
 
-You will be prompted to enter the target directory path. Example:
+You will be prompted to enter the destination path for the cloned project. Example session:
 
-```bash
+```text
 npm run copy
 
 Enter target directory path: D:\my-new-project
 
-Copying project from: D:\work\scaffold\NodeJs_Scaffold
-To: D:\my-new-project
+Cloning https://github.com/Amanpreet-ss/NodeJs_Scaffold.git into: D:\my-new-project
+Removing .git folder from cloned repo
+Ignore patterns found: ["node_modules", "logs", "dist", ".env*"]
+Removed ignored: node_modules
+Removed ignored: logs
+... (other removals)
 
-Skipping ignored directory: node_modules
-Skipping ignored directory: logs
-Copied: package.json
-Copied: tsconfig.json
-... (other files)
-
-Project copied successfully!
+Repository cloned and cleaned successfully!
+Target: D:\my-new-project
 ```
 
-This script uses `.gitignore` to exclude files and folders such as `node_modules`, `logs`, `dist`, `.env`, etc. The copied project will be ready for use in the new location.
+Notes:
+
+- Git must be installed and available on your PATH since the script invokes `git clone`.
+- The repository URL is currently hard-coded in the script. If you want to clone a different repo, you can either edit `scripts/copyProject.ts` or request an enhancement to accept a repo URL as a command-line argument.
+- The script removes files after cloning based on the cloned repo's `.gitignore`. Be careful when specifying an existing non-empty target directory — the script will refuse to overwrite it.
+
+This approach ensures the destination directory contains a clean copy of the scaffold without large or sensitive files that are normally ignored in the source repository.
 
 ## Environment Variables
 
